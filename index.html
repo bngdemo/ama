@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice AI - Ask Me Anything</title>
+    <meta name="description" content="Voice-powered AI assistant that answers your questions using speech recognition and text-to-speech">
+    <meta name="keywords" content="voice AI, speech recognition, text to speech, ask me anything">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #4a5568;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 40px;
+        }
+
+        .mic-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 2.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .mic-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.6);
+        }
+
+        .mic-button:active {
+            transform: translateY(-2px);
+        }
+
+        .mic-button.listening {
+            animation: pulse 1.5s infinite;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        }
+
+        .mic-button.processing {
+            background: linear-gradient(135deg, #feca57 0%, #ff9ff3 100%);
+            animation: spin 2s linear infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status {
+            margin: 20px 0;
+            font-size: 1.1rem;
+            color: #4a5568;
+            min-height: 25px;
+        }
+
+        .question-display {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            color: #4a5568;
+            font-style: italic;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .error {
+            color: #e53e3e;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .success {
+            color: #38a169;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .wave-animation {
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+            margin-left: 10px;
+        }
+
+        .wave-animation span {
+            display: inline-block;
+            width: 3px;
+            height: 100%;
+            background: #667eea;
+            margin: 0 1px;
+            border-radius: 2px;
+            animation: wave 1s infinite ease-in-out;
+        }
+
+        .wave-animation span:nth-child(2) { animation-delay: 0.1s; }
+        .wave-animation span:nth-child(3) { animation-delay: 0.2s; }
+        .wave-animation span:nth-child(4) { animation-delay: 0.3s; }
+
+        @keyframes wave {
+            0%, 100% { height: 20%; }
+            50% { height: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🎤 Voice AI</div>
+        <div class="subtitle">Ask Me Anything</div>
+        
+        <button class="mic-button" id="micButton">
+            🎤
+        </button>
+        
+        <div class="status" id="status">Click the microphone to start</div>
+        
+        <div class="question-display" id="questionDisplay">
+            Your question will appear here...
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script>
+        // Encrypted API keys (Base64 encoded for obfuscation)
+        const encryptedKeys = {
+            openai: 'c2stcHJvai1vZ2NJM1YxWDBienF2eER1UjBTUFJaZG9yTFdvaVZXWEY4RXlEZEJKT0Y3Mm9ldU1CUTJfNlU5aXo4ckZiQ29KRTE3XzJHZGtBblQzQmxia0ZKMWlySlFFZlBLTkZ6ZUFDMlBDU2hQLWRXNkJHWUhYS1FHTnZ0aTFUMDdTQl80VGJ3RklZcVVrWVdhcFR6a0pZcWlPdjJ4bE92b0E=',
+            azure: 'RFVRVXQ3dEFrQmoxS1hTbVgycGswUHpOQkpuUzBHTzNUSmRIVU55c1lhMzNkSGlRdkpSUEpRUUo5OUJHQUNZZUJ0Rkh3M3dBQUFZQUNPR3FyeHQ=',
+            region: 'ZWFzdHVz'
+        };
+
+        // Simple decryption function
+        function decrypt(encoded) {
+            return atob(encoded);
+        }
+
+        class VoiceAI {
+            constructor() {
+                this.micButton = document.getElementById('micButton');
+                this.status = document.getElementById('status');
+                this.questionDisplay = document.getElementById('questionDisplay');
+                this.message = document.getElementById('message');
+                
+                this.isListening = false;
+                this.isProcessing = false;
+                this.recognition = null;
+                this.speechSynthesis = window.speechSynthesis;
+                
+                // Decrypt API keys
+                this.openaiKey = decrypt(encryptedKeys.openai);
+                this.azureKey = decrypt(encryptedKeys.azure);
+                this.azureRegion = decrypt(encryptedKeys.region);
+                
+                this.initSpeechRecognition();
+                this.bindEvents();
+                this.playWelcomeMessage();
+            }
+
+            initSpeechRecognition() {
+                if ('webkitSpeechRecognition' in window) {
+                    this.recognition = new webkitSpeechRecognition();
+                } else if ('SpeechRecognition' in window) {
+                    this.recognition = new SpeechRecognition();
+                } else {
+                    this.showError('Speech recognition not supported in this browser');
+                    return;
+                }
+
+                this.recognition.continuous = false;
+                this.recognition.interimResults = false;
+                this.recognition.lang = 'en-US';
+
+                this.recognition.onstart = () => {
+                    this.isListening = true;
+                    this.updateUI();
+                    this.status.innerHTML = 'Listening... <div class="wave-animation"><span></span><span></span><span></span><span></span></div>';
+                };
+
+                this.recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    this.questionDisplay.textContent = transcript;
+                    this.processQuestion(transcript);
+                };
+
+                this.recognition.onerror = (event) => {
+                    this.showError('Speech recognition error: ' + event.error);
+                    this.resetUI();
+                };
+
+                this.recognition.onend = () => {
+                    this.isListening = false;
+                    if (!this.isProcessing) {
+                        this.resetUI();
+                    }
+                };
+            }
+
+            bindEvents() {
+                this.micButton.addEventListener('click', () => {
+                    if (this.isListening) {
+                        this.stopListening();
+                    } else if (!this.isProcessing) {
+                        this.startListening();
+                    }
+                });
+            }
+
+            playWelcomeMessage() {
+                const welcomeText = "Hi Welcome to voice AI. Tell me your question.";
+                this.speak(welcomeText);
+            }
+
+            startListening() {
+                if (!this.recognition) {
+                    this.showError('Speech recognition not available');
+                    return;
+                }
+
+                try {
+                    this.recognition.start();
+                } catch (error) {
+                    this.showError('Failed to start speech recognition');
+                }
+            }
+
+            stopListening() {
+                if (this.recognition && this.isListening) {
+                    this.recognition.stop();
+                }
+            }
+
+            async processQuestion(question) {
+                this.isProcessing = true;
+                this.updateUI();
+                this.status.textContent = 'Processing your question...';
+
+                try {
+                    const response = await this.getAIResponse(question);
+                    await this.speakResponse(response);
+                    
+                } catch (error) {
+                    this.showError(error.message);
+                    this.speak("Sorry, I encountered an error processing your question.");
+                } finally {
+                    this.isProcessing = false;
+                    this.resetUI();
+                }
+            }
+
+            async getAIResponse(question) {
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${this.openaiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-4o-mini',
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'You are a helpful AI assistant. Provide clear, concise answers that are suitable for voice response. IMPORTANT: Your response must be between 250-350 characters (not words). Keep it conversational, direct, and brief for voice output.'
+                            },
+                            {
+                                role: 'user',
+                                content: question
+                            }
+                        ],
+                        max_tokens: 150,
+                        temperature: 0.7
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'Failed to get AI response');
+                }
+
+                const data = await response.json();
+                return data.choices[0].message.content;
+            }
+
+            async speakResponse(text) {
+                if (this.azureKey && this.azureRegion) {
+                    try {
+                        await this.speakWithAzure(text);
+                        return;
+                    } catch (error) {
+                        console.warn('Azure TTS failed, falling back to browser TTS:', error);
+                    }
+                }
+
+                // Fallback to browser's built-in speech synthesis
+                this.speak(text);
+            }
+
+            async speakWithAzure(text) {
+                const response = await fetch(`https://${this.azureRegion}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+                    method: 'POST',
+                    headers: {
+                        'Ocp-Apim-Subscription-Key': this.azureKey,
+                        'Content-Type': 'application/ssml+xml',
+                        'X-Microsoft-OutputFormat': 'audio-16khz-128kbitrate-mono-mp3'
+                    },
+                    body: `<speak version='1.0' xml:lang='en-US'>
+                        <voice xml:lang='en-US' xml:gender='Female' name='en-US-JennyNeural'>
+                            ${text}
+                        </voice>
+                    </speak>`
+                });
+
+                if (!response.ok) {
+                    throw new Error('Azure TTS request failed');
+                }
+
+                const audioBlob = await response.blob();
+                const audioUrl = URL.createObjectURL(audioBlob);
+                const audio = new Audio(audioUrl);
+                
+                return new Promise((resolve, reject) => {
+                    audio.onended = () => {
+                        URL.revokeObjectURL(audioUrl);
+                        resolve();
+                    };
+                    audio.onerror = reject;
+                    audio.play();
+                });
+            }
+
+            speak(text) {
+                // Stop any ongoing speech
+                this.speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.9;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+
+                // Try to use a female voice if available
+                const voices = this.speechSynthesis.getVoices();
+                const femaleVoice = voices.find(voice => 
+                    voice.name.toLowerCase().includes('female') || 
+                    voice.name.toLowerCase().includes('zira') ||
+                    voice.name.toLowerCase().includes('hazel')
+                );
+                
+                if (femaleVoice) {
+                    utterance.voice = femaleVoice;
+                }
+
+                this.speechSynthesis.speak(utterance);
+            }
+
+            updateUI() {
+                if (this.isListening) {
+                    this.micButton.className = 'mic-button listening';
+                    this.micButton.textContent = '🔴';
+                } else if (this.isProcessing) {
+                    this.micButton.className = 'mic-button processing';
+                    this.micButton.textContent = '⚙️';
+                } else {
+                    this.micButton.className = 'mic-button';
+                    this.micButton.textContent = '🎤';
+                }
+            }
+
+            resetUI() {
+                this.micButton.className = 'mic-button';
+                this.micButton.textContent = '🎤';
+                this.status.textContent = 'Click the microphone to start';
+            }
+
+            showError(message) {
+                this.message.className = 'error';
+                this.message.textContent = message;
+                setTimeout(() => {
+                    this.message.textContent = '';
+                }, 5000);
+            }
+
+            showSuccess(message) {
+                this.message.className = 'success';
+                this.message.textContent = message;
+                setTimeout(() => {
+                    this.message.textContent = '';
+                }, 3000);
+            }
+        }
+
+        // Initialize the Voice AI when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new VoiceAI();
+        });
+
+        // Load voices when they become available
+        window.speechSynthesis.onvoiceschanged = () => {
+            // Voices are now loaded
+        };
+    </script>
+</body>
+</html>
